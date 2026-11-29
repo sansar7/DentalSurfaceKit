@@ -1,0 +1,50 @@
+# Build output (build outside the repository when you can, for example with
+# `swift build --scratch-path /tmp/dentalsurfacekit-build`).
+.build/
+.swiftpm/
+/build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+Package.resolved
+
+# Models: make your own with Tools/ModelConversion; never commit one.
+*.mlpackage
+*.mlmodelc
+*.mlmodel
+*.pkgf
+*.pth
+# TorchScript copies saved with the converter's --trace-output
+*.pt
+Dataset112_DentalSegmentator_v100*
+
+# Scans, surfaces and other study data must never be committed.
+*_smooth.json
+*_exact-voxels.json
+*.dcm
+*.DCM
+DICOMDIR
+*.stl
+*.STL
+*.ply
+*.obj
+*.usdz
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+# Hidden files a stopped run can leave behind: STLs being written
+# (.<name>.<UUID>.partial) and earlier files set aside by --overwrite
+# (.<name>.<UUID>.earlier). `*.stl` does not match these names.
+*.partial
+*.earlier
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# macOS
+.DS_Store

@@ -1,0 +1,99 @@
+name: Bug report
+description: Something did not work as the README describes.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Issues are public, so **never share patient data**: no DICOM files, no screenshots of scans, no STL files made from a patient's scan, and no file names, folder names or series descriptions that contain a patient's name, ID or date.
+
+        The best way to show a problem without real data is the synthetic phantom. `Tools/SyntheticFixture/make_synthetic_cbct.py` writes a made-up, jaw-shaped DICOM series that you can share freely. If the problem happens with the phantom too, please say so.
+  - type: checkboxes
+    id: no-patient-data
+    attributes:
+      label: Patient data
+      description: File and folder names inside error messages can contain a patient's name, ID or scan date, so replace them (for example with `/path/to/dicom-folder`) before you paste.
+      options:
+        - label: I have not attached or pasted any patient data, and I have replaced file and folder names in everything I paste.
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Describe what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The exact command
+      description: Paste the command you ran, or the Swift code if you use the library. Replace folder and file paths.
+      placeholder: .build/release/dental-surfaces /path/to/dicom-folder --model DentalSegmentator.mlpackage --out /path/to/output
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `dental-surfaces --version`. If you use the library, give the release or commit instead.
+      placeholder: dental-surfaces 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 15.5
+    validations:
+      required: true
+  - type: input
+    id: xcode-swift
+    attributes:
+      label: Xcode and Swift versions
+      description: The output of `xcodebuild -version` and `swift --version`.
+      placeholder: Xcode 27.2, Swift 6.4
+  - type: dropdown
+    id: mac-chip
+    attributes:
+      label: Mac type
+      options:
+        - Apple silicon (M-series chip)
+        - Intel
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: mac-model
+    attributes:
+      label: Mac model
+      description: For example "MacBook Air M2, 16 GB". Shown under Apple menu > About This Mac.
+  - type: textarea
+    id: model-file
+    attributes:
+      label: How the model file was made
+      description: For example "with Tools/ModelConversion as in the README, Python 3.12". Say if the conversion or the model test reported any problem.
+    validations:
+      required: true
+  - type: input
+    id: scanner
+    attributes:
+      label: Scanner make and model, if known
+      description: Only the make and model. No serial number, site name or other identifier.
+  - type: input
+    id: transfer-syntax
+    attributes:
+      label: DICOM transfer syntax, if known
+      description: For example uncompressed, RLE, Deflate or JPEG Lossless.
+  - type: textarea
+    id: error-text
+    attributes:
+      label: Error text or console output
+      description: Paste the error message or the console output. Before you paste, replace folder paths, file names, user names and series descriptions.
+      render: text

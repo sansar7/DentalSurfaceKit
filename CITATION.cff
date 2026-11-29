@@ -1,0 +1,88 @@
+cff-version: 1.2.0
+message: >-
+  If you use DentalSurfaceKit, please cite it as below, together with the
+  DentalSegmentator and nnU-Net papers listed under references.
+title: DentalSurfaceKit
+abstract: >-
+  Turns a dental cone-beam CT (CBCT) DICOM series into STL surfaces of the
+  upper jaw, lower jaw, upper and lower teeth and the mandibular canals, using
+  the DentalSegmentator model on the user's own Mac. For education and
+  research only; not a medical device.
+type: software
+authors:
+  - family-names: Gupta
+    given-names: Sansar
+version: 0.1.0
+repository-code: "https://github.com/sansar7/DentalSurfaceKit"
+license: PolyForm-Noncommercial-1.0.0
+keywords:
+  - CBCT
+  - cone-beam CT
+  - dentistry
+  - segmentation
+  - STL
+  - DICOM
+  - Core ML
+  - Swift
+references:
+  - type: article
+    title: "DentalSegmentator: Robust open source deep learning-based CT and CBCT image segmentation"
+    authors:
+      - family-names: Dot
+        given-names: Gauthier
+      - family-names: Chaurasia
+        given-names: Akhilanand
+      - family-names: Dubois
+        given-names: Guillaume
+      - family-names: Savoldelli
+        given-names: Charles
+      - family-names: Haghighat
+        given-names: Sara
+      - family-names: Azimian
+        given-names: Sarina
+      - family-names: Taramsari
+        given-names: Ali Rahbar
+      - family-names: Sivaramakrishnan
+        given-names: Gowri
+      - family-names: Issa
+        given-names: Julien
+      - family-names: Dubey
+        given-names: Abhishek
+      - family-names: Schouman
+        given-names: Thomas
+      - family-names: Gajny
+        given-names: Laurent
+    journal: Journal of Dentistry
+    volume: 147
+    start: "105130"
+    year: 2024
+    doi: 10.1016/j.jdent.2024.105130
+  - type: software
+    title: "DentalSegmentator nnU-Net pretrained model for CBCT image segmentation"
+    authors:
+      - family-names: Dot
+        given-names: Gauthier
+    version: Dataset112 v100
+    year: 2024
+    doi: 10.5281/zenodo.10829675
+    url: "https://zenodo.org/records/10829675"
+    license: CC-BY-4.0
+  - type: article
+    title: "nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation"
+    authors:
+      - family-names: Isensee
+        given-names: Fabian
+      - family-names: Jaeger
+        given-names: Paul F.
+      - family-names: Kohl
+        given-names: Simon A. A.
+      - family-names: Petersen
+        given-names: Jens
+      - family-names: Maier-Hein
+        given-names: Klaus H.
+    journal: Nature Methods
+    volume: 18
+    start: "203"
+    end: "211"
+    year: 2021
+    doi: 10.1038/s41592-020-01008-z

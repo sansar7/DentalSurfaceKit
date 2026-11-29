@@ -1,0 +1,23 @@
+{
+  "_comment": "The creator-defined metadata a DentalSegmentator package must carry for DentalSurfaceKit to load it. The converter (dentalsegmentator_output_contract.py) and DentalSurfaceKit (DentalModelInfo in Sources/DentalSurfaceKit/Segmentation/DentalSegmentation.swift) each keep their own copy; test_model_metadata.py and DentalSegmentationModelMetadataTests.swift compare those copies with this file. Change all three together, never one alone.",
+  "labels": {
+    "Lower Teeth": 4,
+    "Mandible": 2,
+    "Mandibular canal": 5,
+    "Upper Skull": 1,
+    "Upper Teeth": 3,
+    "background": 0
+  },
+  "labels_metadata_key": "com.dentalcbct.model.labels",
+  "required_creator_metadata": {
+    "com.dentalcbct.model.archive_sha256": "bc5510cc93bc2100ab1faccb63512e09c1ca326c738b0a9939c074d82b38a4ac",
+    "com.dentalcbct.model.archive_url": "https://zenodo.org/api/records/10829675/files/Dataset112_DentalSegmentator_v100.zip/content",
+    "com.dentalcbct.model.checkpoint_sha256": "a3a91ae0f8d7ab403d8662e47d2f0bdf7fc51e7783b46632841274dff8266c32",
+    "com.dentalcbct.model.identifier": "DentalSegmentator-Dataset112-v100-fold0",
+    "com.dentalcbct.model.normalization": "clip[-208,3070];mean=1178.261474609375;std=611.7098999023438",
+    "com.dentalcbct.model.orientation": "posterior,superior,left",
+    "com.dentalcbct.model.output_contract": "logits-v1",
+    "com.dentalcbct.model.source_commit": "05f2d57820a2eac0f2f021c408dccf51b545834d",
+    "com.dentalcbct.model.spacing": "0.43164101243019104,0.31200000643730164,0.43164101243019104"
+  }
+}

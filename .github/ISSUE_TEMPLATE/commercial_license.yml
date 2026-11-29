@@ -1,0 +1,37 @@
+name: Commercial license request
+description: Ask about a license to use DentalSurfaceKit commercially.
+title: "Commercial license request"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DentalSurfaceKit is source-available and free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Commercial use needs a separate license. See the README's [Licensing](https://github.com/sansar7/DentalSurfaceKit#licensing) section.
+
+        **Issues are public.** Do not include personal contact details, confidential information or patient data. The owner will reply in this issue to arrange a private channel.
+  - type: input
+    id: organization
+    attributes:
+      label: Organization
+      description: The name of the company or organization asking. No personal contact details.
+    validations:
+      required: true
+  - type: textarea
+    id: intended-use
+    attributes:
+      label: Intended use
+      description: How would you like to use DentalSurfaceKit? For example in a product, a paid service or internal work. Describe it at a level you are happy to make public.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: What the request covers
+      description: This request can cover only DentalSurfaceKit's own code and documentation. The DentalSegmentator model has its own CC BY 4.0 license (see MODEL_LICENSE), which already allows commercial use with attribution and which the owner of DentalSurfaceKit cannot change.
+      options:
+        - label: I understand that this request covers the DentalSurfaceKit code only, not the DentalSegmentator model.
+          required: true
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: Anything else
+      description: Optional. For example a timeline or questions about the license.

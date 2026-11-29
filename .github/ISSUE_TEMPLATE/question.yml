@@ -1,0 +1,35 @@
+name: Question
+description: Ask about building, running or the methods.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These parts of the README answer the most common questions:
+
+        - [What you need](https://github.com/sansar7/DentalSurfaceKit#what-you-need): Mac, macOS and Xcode requirements.
+        - [Quick start](https://github.com/sansar7/DentalSurfaceKit#quick-start) and [Command-line options](https://github.com/sansar7/DentalSurfaceKit#command-line-options).
+        - [Make the model](https://github.com/sansar7/DentalSurfaceKit#make-the-model): the model is not in the repository; you make it once.
+        - [Output files](https://github.com/sansar7/DentalSurfaceKit#output-files): what the STL and JSON files contain.
+        - [Licensing](https://github.com/sansar7/DentalSurfaceKit#licensing): what is allowed for free.
+
+        [docs/METHODS.md](https://github.com/sansar7/DentalSurfaceKit/blob/main/docs/METHODS.md) describes every step and parameter.
+
+        Issues are public, so **never share patient data**: no DICOM files, no screenshots of scans, no STL files made from a patient's scan, and no file or folder names that contain a patient's name, ID or date.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you have tried or read
+      description: Optional. For example the README section you followed.
+  - type: checkboxes
+    id: no-patient-data
+    attributes:
+      label: Patient data
+      options:
+        - label: I have not attached or pasted any patient data.
+          required: true
