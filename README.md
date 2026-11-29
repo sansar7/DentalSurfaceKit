@@ -156,14 +156,14 @@ Even without identifiers, a surface made from a patient's scan is still derived 
 Add the package to the `dependencies` of your `Package.swift`, and the product to your target's `dependencies`:
 
 ```swift
-.package(url: "https://github.com/sansar7/DentalSurfaceKit.git", branch: "main")
+.package(url: "https://github.com/sansar7/DentalSurfaceKit.git", from: "0.1.0")
 ```
 
 ```swift
 .product(name: "DentalSurfaceKit", package: "DentalSurfaceKit")
 ```
 
-Your own package must declare `.macOS(.v15)` or `.iOS(.v18)` (or later) in its `platforms`. There are no version tags yet; `branch: "main"` will be replaced by a version at the first release.
+Your own package must declare `.macOS(.v15)` or `.iOS(.v18)` (or later) in its `platforms`. Each release is tagged with its version number; 0.1.0 is the first.
 
 ```swift
 import DentalSurfaceKit
