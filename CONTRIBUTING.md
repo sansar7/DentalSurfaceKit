@@ -14,7 +14,7 @@ Please [open an issue](https://github.com/sansar7/DentalSurfaceKit/issues/new/ch
 
 Do not attach or link patient scans, DICOM files, STL or other surfaces made from them, screenshots of patient images, or anything else that could identify a person, even if you believe it is anonymized. Issues are public. To show a problem, use the synthetic phantom (`Tools/SyntheticFixture/make_synthetic_cbct.py`), a public dataset whose license allows sharing, or a description of the scan's properties (scanner, voxel size, field of view, transfer syntax) without the data itself.
 
-If you post patient data by mistake, edit or delete the comment at once, then say in the issue that you did, without repeating the data. GitHub keeps earlier versions of an edited comment, and only the owner can have them removed.
+If you post patient data by mistake, edit or delete the comment at once, then say in the issue that you did, without repeating the data. GitHub keeps earlier versions of an edited comment, and anyone can read them. To remove one, open the comment's "edited" menu, choose the earlier version, then choose Options and "Delete revision from history". You can do this for your own comment, and so can the maintainer.
 
 ## Pull requests are not accepted yet
 

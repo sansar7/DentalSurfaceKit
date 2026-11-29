@@ -1,13 +1,13 @@
 # DentalSurfaceKit
 
-DentalSurfaceKit turns a dental cone-beam CT (CBCT) scan into 3D surface files. You give it a folder of DICOM images; it finds the **upper jaw**, **lower jaw**, **upper teeth**, **lower teeth** and the **mandibular (inferior alveolar) canals**, and writes one STL file per structure, ready to view or 3D-print, plus a JSON record of how each surface was made.
+DentalSurfaceKit turns a dental cone-beam CT (CBCT) scan into 3D surface files. You give it a folder of DICOM images; it finds the **upper jaw** (with the rest of the upper skull in the scan), **lower jaw**, **upper teeth**, **lower teeth** and the **mandibular (inferior alveolar) canals**, and writes one STL file per structure, ready to view or 3D-print, plus a JSON record of how each surface was made.
 
 Everything runs on your own Mac. Nothing is uploaded, there is no server to host or account to create, and no network connection is used while it runs.
 
 It is the Surface Export pipeline of the Dental CBCT Studio app, published as source code for dental students, educators and researchers. DentalSurfaceKit is **source-available and free for noncommercial use** (see [Licensing](#licensing)).
 
 > [!WARNING]
-> **Not a medical device.** DentalSurfaceKit is for education and research only and is not intended for any medical purpose: not for diagnosis, or for treatment or surgical planning. It has not been validated for diagnostic use, it is not FDA-cleared or CE- or UKCA-marked, and it comes with no warranty of any kind. The surfaces come from a machine-learning model and can be wrong. Check every result against the source images.
+> **Not a medical device.** DentalSurfaceKit is for education and research only and is not intended for any medical purpose: not for diagnosis, treatment planning or surgical planning. It has not been validated for diagnostic use, it is not FDA-cleared or CE- or UKCA-marked, and it comes with no warranty of any kind. The surfaces come from a machine-learning model and can be wrong. Check every result against the source images.
 
 ![Smooth surfaces of the upper jaw and skull, both tooth arches, the lower jaw (shown see-through) and the mandibular canals (yellow)](docs/images/surfaces-overview.png)
 
@@ -33,7 +33,7 @@ It is the Surface Export pipeline of the Dental CBCT Studio app, published as so
 ## What you need
 
 - A Mac with Apple silicon and macOS 15 or later. Intel Macs have not been tested. A full-field scan takes about a minute to segment.
-- Xcode, or Apple's command-line tools, with Swift 6. To install the command-line tools (they include `git`), run `xcode-select --install`. This version was built and tested with Xcode 27.2 (Swift 6.4).
+- Xcode, or Apple's command-line tools, with Swift 6. To install the command-line tools (they include `git`), run `xcode-select --install`. Running the tests needs Xcode itself (see [Run the tests](#run-the-tests)). This version was built and tested with Xcode 27.2 (Swift 6.4).
 - To make the model (once): Python 3.12, a few gigabytes of free disk space for the Python packages and the downloaded model archive, and an internet connection for those downloads. macOS does not include Python 3.12 (the `python3` that comes with the command-line tools is older); install it from [python.org](https://www.python.org/downloads/) or with Homebrew (`brew install python@3.12`).
 
 The model package you make is about 60 MB. Building the tool with `swift build -c release` takes about half a minute on an Apple-silicon Mac.
@@ -42,32 +42,44 @@ The Swift library also builds for iOS and iPadOS 18 or later. Segmentation needs
 
 ## Quick start
 
-```bash
-git clone https://github.com/sansar7/DentalSurfaceKit.git
-```
+There are four steps. You do the first three once.
 
-```bash
-cd DentalSurfaceKit && swift build -c release
-```
+1. **Install the tools** listed in [What you need](#what-you-need).
 
-Then [make the model](#make-the-model) and run:
+2. **Get the code and build it:**
 
-```bash
-.build/release/dental-surfaces /path/to/dicom-folder --model DentalSegmentator.mlpackage --out ~/DentalSurfaces/first-study
-```
+   ```bash
+   git clone https://github.com/sansar7/DentalSurfaceKit.git
+   ```
+
+   ```bash
+   cd DentalSurfaceKit && swift build -c release
+   ```
+
+3. **Make the model.** Follow [Make the model](#make-the-model), then come back here.
+
+4. **Run it on a scan:**
+
+   ```bash
+   .build/release/dental-surfaces /path/to/dicom-folder \
+     --model DentalSegmentator.mlpackage \
+     --out ~/DentalSurfaces/first-study
+   ```
 
 That folder then holds `upper-jaw_smooth.stl`, `lower-jaw_smooth.stl`, `upper-teeth_smooth.stl`, `lower-teeth_smooth.stl` and `canals_smooth.stl`, each with a `.json` sidecar. Structures the model does not find are skipped. Keep output folders outside the repository, so surfaces made from a scan are never committed by accident.
 
 ### Try it without a scan
 
-`Tools/SyntheticFixture/make_synthetic_cbct.py` writes a made-up, jaw-shaped phantom as a DICOM series (standard-library Python, about 21 MB). It is not anatomy and not a patient; it only shows that everything is installed and working. The model labels the phantom's simple shapes as all five structures, so expect five surfaces that mean nothing anatomically.
+`Tools/SyntheticFixture/make_synthetic_cbct.py` writes a made-up, jaw-shaped phantom as a DICOM series (standard-library Python, about 21 MB). It is not anatomy and not a patient; it only shows that everything is installed and working. You still need the model from step 3. The model labels the phantom's simple shapes as all five structures, so expect five surfaces that mean nothing anatomically.
 
 ```bash
 python3 Tools/SyntheticFixture/make_synthetic_cbct.py /tmp/synthetic-cbct
 ```
 
 ```bash
-.build/release/dental-surfaces /tmp/synthetic-cbct --model DentalSegmentator.mlpackage --out /tmp/synthetic-surfaces
+.build/release/dental-surfaces /tmp/synthetic-cbct \
+  --model DentalSegmentator.mlpackage \
+  --out /tmp/synthetic-surfaces
 ```
 
 The run takes from about 15 seconds to about two minutes on an Apple-silicon Mac. The phantom script stops if its folder already exists, and the tool does not replace earlier surfaces without `--overwrite`. To try again, delete both folders first (`rm -rf /tmp/synthetic-cbct /tmp/synthetic-surfaces`) or use new folder names.
@@ -82,16 +94,45 @@ The run takes from about 15 seconds to about two minutes on an Apple-silicon Mac
 | `--structures <list>` | Comma-separated subset of `upper-jaw`, `lower-jaw`, `upper-teeth`, `lower-teeth`, `canals`. Default: all. |
 | `--combined` | Also write `combined_smooth.stl`: one smooth surface of the structures built in this run. A jaw and its teeth fuse; the two arches stay separate solids unless they touch. |
 | `--series <index>` | Which series to open when the folder holds several; without it, the tool lists them and stops. |
-| `--overwrite` | Replace the files an earlier run wrote there under the names this run uses. Each STL and its sidecar are replaced as a pair. When the run completes, earlier files under those names that it did not write again (a structure not found this time) are removed; files under other names stay, and the run lists them. A run that is stopped or fails removes nothing it did not replace; if it wrote any files, it also lists the earlier files still present beside them. A locked file is skipped and named. Without `--overwrite`, a run stops before it starts if any file it would write already exists. |
+| `--overwrite` | Replace the files an earlier run wrote there under the names this run uses. Without it, a run stops before it starts if any file it would write already exists. The details are below the table. |
 | `--version` | Print the version. |
 | `-h`, `--help` | Show the help. |
 | `--` | End of options: what follows is the DICOM folder, even if its name starts with `-`. |
 
 An option's value can follow it or be joined to it with `=`, as in `--out=surfaces`. A path that starts with `~` starts in your home folder. Only one run at a time can write to an output folder; a second is refused.
 
-**Stopping a run.** Press Ctrl-C (or send SIGTERM or SIGHUP) to stop at the next safe point: files already written are complete, and earlier files the run did not replace are kept. A second Ctrl-C quits at once, but a file pair being written is finished or undone first. A run that is killed outright (`kill -9`, a power cut) can leave hidden `.earlier` or `.partial` files in the output folder; the next run into that folder names them and says what to do, and with `--overwrite` it puts a stranded earlier pair back and removes incomplete `.partial` files. In Finder, press Command-Shift-. (full stop) to show hidden files.
+**Overwriting earlier files.** With `--overwrite`:
 
-**Exit status.** 0 when the surfaces were written (without `--structures`, structures the model did not find, or found only as fragments, are skipped). 1 after an error: for example a missing DICOM folder or model, an output folder that cannot be written to or that another run is using, a folder with several series, a model or scan that cannot be read, no surface written, a found structure that could not be built or written, a structure named with `--structures` (or the `--combined` surface) that could not be written, or an earlier file `--overwrite` could not remove or put back. 2 when the command line is not valid. 130 when stopped with Ctrl-C (129 for SIGHUP, 143 for SIGTERM); the tool ends by the signal itself, so a shell script running it stops too.
+- Each STL and its sidecar are replaced as a pair.
+- When the run completes, earlier files under those names that it did not write again (a structure not found this time) are removed. Files under other names stay, and the run lists them.
+- A run that is stopped or fails removes nothing it did not replace. If it wrote any files, it also lists the earlier files still present beside them.
+- A locked file is skipped and named.
+
+**Stopping a run.**
+
+- Press Ctrl-C (or send SIGTERM or SIGHUP) to stop at the next safe point: files already written are complete, and earlier files the run did not replace are kept.
+- A second Ctrl-C quits at once, but a file pair being written is finished or undone first.
+- A run that is killed outright (`kill -9`, a power cut) can leave hidden `.earlier` or `.partial` files in the output folder. The next run into that folder names them and says what to do, and with `--overwrite` it puts a stranded earlier pair back and removes incomplete `.partial` files. In Finder, press Command-Shift-. (full stop) to show hidden files.
+
+**Exit status.**
+
+| Status | Meaning |
+| --- | --- |
+| 0 | The surfaces were written. Without `--structures`, structures the model did not find, or found only as fragments, are skipped. |
+| 1 | An error. Examples are listed below the table. |
+| 2 | The command line is not valid. |
+| 130 | Stopped with Ctrl-C (129 for SIGHUP, 143 for SIGTERM). The tool ends by the signal itself, so a shell script running it stops too. |
+
+Examples of errors that end a run with status 1:
+
+- a missing DICOM folder or model
+- an output folder that cannot be written to or that another run is using
+- a folder with several series
+- a model or scan that cannot be read
+- no surface written
+- a found structure that could not be built or written
+- a structure named with `--structures` (or the `--combined` surface) that could not be written
+- an earlier file `--overwrite` could not remove or put back
 
 ## Make the model
 
@@ -110,35 +151,57 @@ The model is not stored in this repository. You make your own copy once from the
 2. Download the model archive (about 230 MB) from its [Zenodo record](https://zenodo.org/records/10829675):
 
    ```bash
-   curl -fL https://zenodo.org/api/records/10829675/files/Dataset112_DentalSegmentator_v100.zip/content -o /tmp/Dataset112_DentalSegmentator_v100.zip
+   curl -fL -o /tmp/Dataset112_DentalSegmentator_v100.zip \
+     https://zenodo.org/api/records/10829675/files/Dataset112_DentalSegmentator_v100.zip/content
    ```
 
 3. Convert it:
 
    ```bash
-   /tmp/dentalsegmentator-venv/bin/python Tools/ModelConversion/convert_dentalsegmentator.py --archive /tmp/Dataset112_DentalSegmentator_v100.zip --output DentalSegmentator.mlpackage
+   /tmp/dentalsegmentator-venv/bin/python Tools/ModelConversion/convert_dentalsegmentator.py \
+     --archive /tmp/Dataset112_DentalSegmentator_v100.zip \
+     --output DentalSegmentator.mlpackage
    ```
 
-Conversion needs much more memory than segmentation, because the PyTorch and Core ML versions of the network are in memory together. Conversion time and memory use were not measured for this release; they depend on the Mac. The converter never replaces an existing package: if `--output` already exists, it stops at once, before reading the archive, with "output already exists (pass --force)". Add `--force` to replace it, or choose another name. Keep `DentalSegmentator.mlpackage` anywhere you like and pass its path with `--model`; it is listed in `.gitignore` so it is never committed by accident. If you share the converted model, you must keep its CC BY 4.0 attribution and license (see [MODEL_LICENSE](MODEL_LICENSE)).
+Things to know about the conversion:
 
-To check the converted model against the original PyTorch network on three patches of a scan of your own (lower left, lower right, upper front), unzip the archive and run the parity script. Pass the folder that directly holds the scan's slices; subfolders are not searched. If that folder holds several series, the script uses the one with the most files without saying so, so give it a folder with only the series you want. It prints only aggregate figures (voxel counts, per-class Dice, logit error) for every patch and writes no scan data or images; it then fails if a patch's label agreement is below 99.5% or a class with at least 1,000 voxels in the patch has a Dice score below 0.99:
+- **Memory and time.** Conversion needs much more memory than segmentation, because the PyTorch and Core ML versions of the network are in memory together. Conversion time and memory use were not measured for this release; they depend on the Mac.
+- **An existing package is never replaced.** If `--output` already exists, the converter stops at once, before reading the archive, with "output already exists (pass --force)". Add `--force` to replace it, or choose another name.
+- **Where to keep the model.** Keep `DentalSegmentator.mlpackage` anywhere you like and pass its path with `--model`. It is listed in `.gitignore` so it is never committed by accident.
+- **Sharing the model.** If you share the converted model, you must keep its CC BY 4.0 attribution and license (see [MODEL_LICENSE](MODEL_LICENSE)).
+- **Cleaning up.** When you have the model, you can delete the virtual environment and the downloads in `/tmp` (`rm -rf /tmp/dentalsegmentator-venv /tmp/Dataset112_DentalSegmentator_v100.zip /tmp/DentalSegmentatorWeights`), unless you want to run the parity script below, now or later. macOS also clears `/tmp` when it restarts.
+
+### Optional: check the converted model
+
+You can skip this section. The converter has already checked the model before publishing the package; the two checks here are for confirming it yourself.
+
+**Compare it with the original network on a scan of your own.** The parity script compares the converted model with the original PyTorch network on three patches of a scan (lower left, lower right, upper front):
+
+- Pass the folder that directly holds the scan's slices; subfolders are not searched.
+- If that folder holds several series, the script uses the one with the most files without saying so, so give it a folder with only the series you want.
+- It prints only aggregate figures (voxel counts, per-class Dice, logit error) for every patch and writes no scan data or images.
+- It then fails if a patch's label agreement is below 99.5% or a class with at least 1,000 voxels in the patch has a Dice score below 0.99.
+
+Unzip the archive, then run the script:
 
 ```bash
 unzip -q /tmp/Dataset112_DentalSegmentator_v100.zip -d /tmp/DentalSegmentatorWeights
 ```
 
 ```bash
-/tmp/dentalsegmentator-venv/bin/python Tools/ModelConversion/verify_dentalsegmentator_structures.py --weights-directory /tmp/DentalSegmentatorWeights/Dataset112_DentalSegmentator_v100/nnUNetTrainer__nnUNetPlans__3d_fullres --model DentalSegmentator.mlpackage --dicom-series /path/to/dicom-folder
+/tmp/dentalsegmentator-venv/bin/python Tools/ModelConversion/verify_dentalsegmentator_structures.py \
+  --weights-directory /tmp/DentalSegmentatorWeights/Dataset112_DentalSegmentator_v100/nnUNetTrainer__nnUNetPlans__3d_fullres \
+  --model DentalSegmentator.mlpackage \
+  --dicom-series /path/to/dicom-folder
 ```
 
 The converted model computes in half precision, so it differs slightly from the original network near class boundaries. On some scans a structure that appears only at the edge of a patch can fall just below the Dice gate; the overall agreement and the logit error show whether the difference is of that kind. Agreement with the original network is not evidence of anatomical accuracy.
 
-When you have the model, you can delete the virtual environment and the downloads in `/tmp` (`rm -rf /tmp/dentalsegmentator-venv /tmp/Dataset112_DentalSegmentator_v100.zip /tmp/DentalSegmentatorWeights`), unless you want to run the parity script again later. macOS also clears `/tmp` when it restarts.
-
-To check that a model meets the contract DentalSurfaceKit requires, run the model test with its path:
+**Check the model against the contract.** To check that a model meets the contract DentalSurfaceKit requires, run the model test with its path (this needs Xcode; see [Run the tests](#run-the-tests)):
 
 ```bash
-DENTALSURFACEKIT_MODEL=$PWD/DentalSegmentator.mlpackage swift test --filter DentalSegmentationTests/testModelMatchesInterfaceAndProvenanceContract
+DENTALSURFACEKIT_MODEL=$PWD/DentalSegmentator.mlpackage \
+  swift test --filter DentalSegmentationTests/testModelMatchesInterfaceAndProvenanceContract
 ```
 
 A second test, `testModelMatchesReferenceConversionChecksums`, compares the model with the checksums of the reference conversion that Dental CBCT Studio ships. A model you convert yourself does not match them, because Core ML writes random identifiers into `Manifest.json` and the `model.mlmodel` bytes can vary with protobuf map ordering. So that test is skipped unless you also set `DENTALSURFACEKIT_CHECK_REFERENCE_CHECKSUMS=1`, which is only useful for checking a copy of the reference conversion itself.
@@ -207,10 +270,14 @@ A `DentalSurface` can be kept and passed between tasks; it does not hold the sca
 swift test
 ```
 
+Running the tests needs the full Xcode app. Apple's command-line tools alone can build and run the tool, but they do not include XCTest, which the tests use.
+
 The Swift tests use synthetic data only; most are copied from Dental CBCT Studio with their expected values unchanged. The model-file tests are skipped unless `DENTALSURFACEKIT_MODEL` is set (see [Make the model](#make-the-model)). To run the whole pipeline on a scan of your own as a test, set `DENTALSURFACEKIT_MODEL` and `DENTALSURFACEKIT_STUDY` (and `DENTALSURFACEKIT_SERIES=<index>` when the folder holds several series). The test fails if any Smooth surface is not print-ready; the surfaces go to a temporary folder that is deleted afterwards:
 
 ```bash
-DENTALSURFACEKIT_MODEL=$PWD/DentalSegmentator.mlpackage DENTALSURFACEKIT_STUDY=/path/to/dicom-folder swift test --filter RealScanIntegrationTests
+DENTALSURFACEKIT_MODEL=$PWD/DentalSegmentator.mlpackage \
+  DENTALSURFACEKIT_STUDY=/path/to/dicom-folder \
+  swift test --filter RealScanIntegrationTests
 ```
 
 The converter's own tests run with any `python3`, but the output-contract tests need NumPy and their converter-wiring cases the pinned PyTorch and Core ML Tools, and are skipped without them:
@@ -228,7 +295,8 @@ To run them all, use the converter's environment from [Make the model](#make-the
 Maintainers can also scan a Release build of the tool for one known Xcode optimizer defect (see [docs/METHODS.md](docs/METHODS.md#building-and-checking)); the scan reads Apple silicon (arm64) code only:
 
 ```bash
-swift build -c release --product dental-surfaces && python3 Tools/AsyncFrameCheck/check_async_frames.py .build/release/dental-surfaces
+swift build -c release --product dental-surfaces && \
+  python3 Tools/AsyncFrameCheck/check_async_frames.py .build/release/dental-surfaces
 ```
 
 ## Common problems

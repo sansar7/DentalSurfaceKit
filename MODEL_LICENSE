@@ -52,7 +52,8 @@ The original Upper Skull class includes maxilla plus upper skull, not isolated
 maxilla. The original canal class is bilateral; DentalSurfaceKit derives
 left/right. Aggregate tooth classes are exported as one surface per arch; they
 do not identify individual teeth. DentalSurfaceKit exports Upper jaw + skull,
-Lower jaw, Upper teeth, Lower teeth, and IAN as separate surfaces.
+Lower jaw, Upper teeth, Lower teeth, and Mandibular canals as separate
+surfaces.
 
 Citation:
 Dot G, et al. DentalSegmentator: robust open source deep learning-based CT and

@@ -41,7 +41,7 @@ DICOM folder
 | 2 | Mandible | **Lower jaw** (`lower-jaw`) |
 | 3 | Upper Teeth | **Upper teeth** (`upper-teeth`): one aggregate mask; teeth are not identified or numbered |
 | 4 | Lower Teeth | **Lower teeth** (`lower-teeth`): one aggregate mask |
-| 5 | Mandibular canal | **IAN** (`canals`): both bony canals together; the model does not segment the nerve itself |
+| 5 | Mandibular canal | **Mandibular canals** (`canals`): both bony canals together; the model does not segment the nerve itself. The tool's output titles them "Mandibular canals (IAN)", after the inferior alveolar nerve they carry |
 
 **Conversion** (`Tools/ModelConversion/convert_dentalsegmentator.py`). The converter verifies the archive and checkpoint byte counts and SHA-256, rejects unsafe archive paths, validates the trained plans, normalization and label map, and strictly loads the original network. It rebuilds the PlainConvUNet with dynamic-network-architectures, replaces rank-five InstanceNorm with equivalent reductions, keeps sensitive normalization arithmetic in Float32 and stores and runs the convolutions in Float16, removes training and deep-supervision state, and returns the six raw class logits of each tile (no softmax or argmax in the model). It checks the rewritten network against the original on synthetic input (logit difference at most 1e-3), and the Core ML package's provenance metadata and its output against PyTorch, before it publishes the package.
 
@@ -89,7 +89,7 @@ These describe the reference conversion only; a fresh conversion is not checked 
 
 ## 5. Masks on the source grid
 
-Every source voxel takes the label of its nearest model voxel (`DentalSourceLabelMapping`: an affine map from source indices to model indices, rounded). A structure's mask is the set of source voxels whose label belongs to it; the IAN mask holds both canal sides. Masks are bit-packed and built in one pass over the part of the source field the model grid covers.
+Every source voxel takes the label of its nearest model voxel (`DentalSourceLabelMapping`: an affine map from source indices to model indices, rounded). A structure's mask is the set of source voxels whose label belongs to it; the mandibular canals' mask holds both sides. Masks are bit-packed and built in one pass over the part of the source field the model grid covers.
 
 ## 6. Smooth surfaces
 
@@ -99,7 +99,7 @@ Every source voxel takes the label of its nearest model voxel (`DentalSourceLabe
 
 **Solid preparation** (on the source grid; `SegmentSolidPreparation`):
 
-| Parameter | Jaws | Teeth | IAN |
+| Parameter | Jaws | Teeth | Canals |
 | --- | --- | --- | --- |
 | Closing radius (exact Euclidean ball) | 0.6 mm | none | none |
 | Air guard: the closing never adds a voxel below the air threshold | yes | (no closing) | (no closing) |
@@ -120,21 +120,32 @@ Last, cells on the surface take their value from the stored soft margins when al
 
 **Smoothing and repair.**
 
-- Windowed-sinc smoothing (`SurfaceSmoother`): pass band 0.01 and 40 iterations for jaws and teeth, 0.02 and 40 for the IAN (and for combined teeth-and-canal exports), each vertex limited to 0.4 mm of displacement.
+- Windowed-sinc smoothing (`SurfaceSmoother`): pass band 0.01 and 40 iterations for jaws and teeth, 0.02 and 40 for the canals (and for combined teeth-and-canal exports), each vertex limited to 0.4 mm of displacement.
 - Folds: triangles smoothing turned over are relaxed toward the unsmoothed surface.
 - Rims (jaws and combined exports with a jaw): five lambda–mu passes on rim vertices only (free edges of thin plates, socket septa, foramen rims).
 - Shells below 0.5 mm³ after smoothing are dropped.
 
-**CT-edge refinement** (jaws, and combined exports that contain a jaw; `SurfaceEdgeRefiner`). Each vertex samples the CT ±1.5 mm along its normal in 0.1 mm steps and locates the edge halfway between the cortical peak inside and the darkest value outside, which must agree with the steepest descent. An edge counts only with at least 20% (full weight at 40%) of the surface's median bone contrast, one clean transition, nothing bright again within 0.8 mm outside, a half-maximum wall thick enough (no weight at 0.7 mm, full weight at 1.1 mm), and nothing brighter than the median outside level plus two median contrasts (enamel, metal) on the profile. On the lower jaw, and on combined exports that contain the lower jaw but not the upper jaw, the wall limits are set instead at 2.7 and 4.2 times the edge blur the refiner measures on the CT's own thick cortex (limited to 0.35–1.0 mm and 0.55–1.6 mm; the millimetre values are used when fewer than 500 profiles qualify). Vertices within 1 mm of a tooth voxel or 0.6 mm of the canal, thin walls and unclear edges vote to stay put. (The app also protects 0.3 mm around voxels a user edited; this package never edits masks, so that rule does not apply here.) The displacement field (not the positions) is averaged over 0.6 mm, each move is limited to 0.35 mm, no triangle may turn more than 40°, and the topology never changes. Teeth and the IAN are not refined.
+**CT-edge refinement** (`SurfaceEdgeRefiner`). Applied to jaws, and to combined exports that contain a jaw. Teeth and the canals are not refined.
 
-**Simplification** (`SurfaceSimplifier`, quadric edge collapse). Error bound 0.05 mm, relaxed to 0.12 mm (0.10 mm for the IAN) when the target is not reached; normals may not turn past a dot product of 0.2; triangle quality at least 0.02; vertices closer than 10 µm are merged or moved apart wherever that keeps triangle quality, so a slicer's vertex weld keeps the surface closed (a best effort: a pair it cannot separate is left as it is). Surfaces of 600,000 triangles or more are first simplified in eight fixed slabs, which run in parallel when memory allows and in sequence otherwise, with the same result.
+- **Finding the edge.** Each vertex samples the CT ±1.5 mm along its normal in 0.1 mm steps and locates the edge halfway between the cortical peak inside and the darkest value outside, which must agree with the steepest descent.
+- **When an edge counts.** Only with all of these:
+  - at least 20% (full weight at 40%) of the surface's median bone contrast
+  - one clean transition
+  - nothing bright again within 0.8 mm outside
+  - a half-maximum wall thick enough (no weight at 0.7 mm, full weight at 1.1 mm)
+  - nothing brighter than the median outside level plus two median contrasts (enamel, metal) on the profile
+- **Wall limits on the lower jaw.** On the lower jaw, and on combined exports that contain the lower jaw but not the upper jaw, the wall limits are set instead at 2.7 and 4.2 times the edge blur the refiner measures on the CT's own thick cortex (limited to 0.35–1.0 mm and 0.55–1.6 mm; the millimetre values are used when fewer than 500 profiles qualify).
+- **Vertices that stay put.** Vertices within 1 mm of a tooth voxel or 0.6 mm of the canal, thin walls and unclear edges vote to stay put. (The app also protects 0.3 mm around voxels a user edited; this package never edits masks, so that rule does not apply here.)
+- **Limits on each move.** The displacement field (not the positions) is averaged over 0.6 mm, each move is limited to 0.35 mm, no triangle may turn more than 40°, and the topology never changes.
+
+**Simplification** (`SurfaceSimplifier`, quadric edge collapse). Error bound 0.05 mm, relaxed to 0.12 mm (0.10 mm for the canals) when the target is not reached; normals may not turn past a dot product of 0.2; triangle quality at least 0.02; vertices closer than 10 µm are merged or moved apart wherever that keeps triangle quality, so a slicer's vertex weld keeps the surface closed (a best effort: a pair it cannot separate is left as it is). Surfaces of 600,000 triangles or more are first simplified in eight fixed slabs, which run in parallel when memory allows and in sequence otherwise, with the same result.
 
 | Structure | Triangle target |
 | --- | --- |
 | Upper jaw + skull | 400,000, or 10 per mm² of smoothed surface if more, up to 800,000 |
 | Lower jaw | 300,000 |
 | Each tooth arch | 200,000 |
-| IAN | 60,000 |
+| Mandibular canals | 60,000 |
 | Combined | 600,000; scaled with area like the upper jaw (up to 800,000) when it contains the upper jaw |
 
 **Checks.** The final surface is checked for closed, manifold geometry (no open, non-manifold, inconsistently wound or degenerate edges), pinched vertices and positive volume. A surface that passes is reported as print-ready (`isPrintReady`, and "closed manifold" in the command-line output); one that fails is reported as "NOT print-ready" with the sidecar fields that show why (`smoothSurface.closedManifold`, `pinchedVertexCount` or `volumeCubicMillimetres`). The JSON sidecar records the main parameters (closing, cavity detection, smoothing, rim passes, CT-edge refinement settings and results, triangle target and simplification outcome) and the surface's figures.
@@ -144,7 +155,7 @@ Last, cells on the surface take their value from the stored soft margins when al
 `DentalSegmentSurfaceBuilder` and `MaskSurfaceBuilder`. The mask is written into an occupancy field on the source grid and extracted with marching tetrahedra (`SkullMeshBuilder`).
 
 - **Jaws and teeth: balanced occupancy.** Each sample is 75% its own membership and 25% the share of its 3 × 3 × 3 neighbourhood inside (scaled as `(81 × inside + neighbours) × 40` on 0–4,320, threshold 2,160). Every voxel centre keeps its membership, and flat walls sit halfway between samples without an outward bias.
-- **IAN: pinned core.** Inside samples are full (4,095); outside samples take the neighbourhood share (threshold 2,048), so thin canals are not narrowed.
+- **Mandibular canals: pinned core.** Inside samples are full (4,095); outside samples take the neighbourhood share (threshold 2,048), so thin canals are not narrowed.
 - **Sampling.** Every source voxel is tried first, on a half-voxel lattice (each voxel step split in two along each axis) for a continuous surface. If that does not fit the memory budget (section 9), the builder retries in this order: one worker instead of several, then without the half-voxel split (again with several workers, then one), then on coarser grids, each tried the same way, never coarser than about 24 samples across the structure's longest side. The sidecar records the step used, the step requested and why it changed.
 - Exact voxels surfaces are **not** closed or checked. They usually contain open and non-manifold edges and many shells, so they need repair before 3D printing.
 
@@ -152,7 +163,18 @@ Last, cells on the surface take their value from the stored soft margins when al
 
 Surfaces are built in a centred scene frame: millimetres from the centre of the volume, x along columns, y along slices, z against rows. `SurfaceExportFrame` maps every vertex into DICOM patient coordinates (LPS millimetres: x to the patient's left, y posterior, z superior) using Image Orientation and Image Position (Patient) of the first sorted slice. Because every image carries Image Position (Patient) (section 1), the sidecar's `coordinateSystem` reads "DICOM patient LPS millimeters".
 
-STL files are binary (little-endian Float32), streamed to disk in batches of 16,384 facets with the coordinate transform applied as they are written. The 80-byte header reads `Not reviewed - DentalSurfaceKit -` followed by the structure's identifier, two identifiers joined by `+`, or `combined` for three or more. The JSON sidecar lists each structure with its DentalSegmentator class numbers (`modelClasses`, section 2). Facet normals are computed from the transformed corners. Each STL is written to a hidden `.<name>.<UUID>.partial` file in the output folder and renamed into place only when complete, so an interrupted write never leaves a truncated file under the final name; a failed or cancelled write removes the temporary file, and existing files are never overwritten (on FAT and exFAT volumes, which cannot rename exclusively, the final name is first reserved with an empty file). The command-line tool writes each sidecar before its STL and removes the sidecar again if the STL cannot be written, so an STL never exists without its record. With `--overwrite` it sets an earlier pair aside under hidden `.<name>.<UUID>.earlier` names while the new pair is written, and puts it back if that write fails or is stopped; a run killed outright can leave these hidden files, which the next run reports.
+**STL files.**
+
+- They are binary (little-endian Float32), streamed to disk in batches of 16,384 facets with the coordinate transform applied as they are written. Facet normals are computed from the transformed corners.
+- The 80-byte header reads `Not reviewed - DentalSurfaceKit -` followed by the structure's identifier, two identifiers joined by `+`, or `combined` for three or more.
+- Each STL is written to a hidden `.<name>.<UUID>.partial` file in the output folder and renamed into place only when complete, so an interrupted write never leaves a truncated file under the final name. A failed or cancelled write removes the temporary file, and existing files are never overwritten (on FAT and exFAT volumes, which cannot rename exclusively, the final name is first reserved with an empty file).
+
+**JSON sidecars.**
+
+- The sidecar lists each structure with its DentalSegmentator class numbers (`modelClasses`, section 2).
+- The command-line tool writes each sidecar before its STL and removes the sidecar again if the STL cannot be written, so an STL never exists without its record.
+
+**Overwriting.** With `--overwrite` the command-line tool sets an earlier pair aside under hidden `.<name>.<UUID>.earlier` names while the new pair is written, and puts it back if that write fails or is stopped. A run killed outright can leave these hidden files, which the next run reports.
 
 ## 9. Memory
 
